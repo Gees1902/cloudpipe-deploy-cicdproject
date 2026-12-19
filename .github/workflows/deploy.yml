@@ -1,0 +1,73 @@
+name: Deploy Website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cloudpipe-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out website files
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Validate website files
+        run: |
+          test -s website/index.html
+          test -s website/css/styles.css
+          test -s website/js/app.js
+          node --check website/js/app.js
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Sync website to S3
+        env:
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+        run: aws s3 sync website/ "s3://${S3_BUCKET}/" --delete
+
+      - name: Verify live website
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          site_url="${SITE_URL%/}"
+          curl --fail --silent --show-error "$site_url/" \
+            | cmp website/index.html -
+          curl --fail --silent --show-error "$site_url/css/styles.css" \
+            | cmp website/css/styles.css -
+          curl --fail --silent --show-error "$site_url/js/app.js" \
+            | cmp website/js/app.js -
+
+      - name: Notify team on failure
+        if: failure()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ -z "$SLACK_WEBHOOK_URL" ]]; then
+            echo "::notice::See this run's step logs for the deployment error."
+            exit 0
+          fi
+
+          jq -n --arg url "$RUN_URL" \
+            '{text: ("CloudPipe deployment failed. Open the workflow run: " + $url)}' \
+            | curl --fail --silent --show-error --max-time 15 \
+                -H 'Content-Type: application/json' \
+                --data-binary @- "$SLACK_WEBHOOK_URL"

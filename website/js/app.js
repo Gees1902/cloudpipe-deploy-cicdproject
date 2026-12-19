@@ -1,0 +1,1 @@
+document.querySelector("#status").textContent = "Website script loaded.";
