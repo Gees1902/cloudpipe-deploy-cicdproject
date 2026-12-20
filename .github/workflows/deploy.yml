@@ -50,7 +50,8 @@ jobs:
             echo "::error::The job is missing GitHub OIDC token access. Check id-token: write."
             exit 1
           fi
-            - name: Inspect GitHub OIDC claims
+
+      - name: Inspect GitHub OIDC claims
         shell: bash
         run: |
           python3 - <<'PY'
@@ -64,6 +65,7 @@ jobs:
               url,
               headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]},
           )
+
           with urllib.request.urlopen(request, timeout=15) as response:
               token = json.load(response)["value"]
 
@@ -73,6 +75,7 @@ jobs:
           for key in ("iss", "aud", "sub"):
               print(f"{key}: {claims[key]}")
           PY
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
