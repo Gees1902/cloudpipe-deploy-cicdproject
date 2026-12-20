@@ -117,3 +117,9 @@ aws cloudformation describe-stacks --stack-name cloudpipe-deploy --query "Stacks
    Paste the values as plain text without surrounding whitespace. To enable Slack failure alerts, add `SLACK_WEBHOOK_URL` under **Secrets**.
 
 6. Push a website change to `main` and open **Actions → Deploy Website**. Confirm that AWS authentication, S3 sync, and live verification pass. Open the website URL and confirm the browser runs the script and displays the expected change.
+
+
+### Author: Gloria Page Cloud Security Engineer
+### https://www.linkedin.com/in/gloriapage-cloudsec/
+### https://github.com/Gees1902
+### https://gloriapage.com/
