@@ -31,21 +31,25 @@ jobs:
           test -s website/css/styles.css
           test -s website/js/app.js
           node --check website/js/app.js
-            - name: Check AWS OIDC inputs
+
+      - name: Check deployment configuration
         env:
-          DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
-          if [[ -z "$DEPLOY_ROLE_ARN" ]]; then
-            echo "::error::AWS_DEPLOY_ROLE_ARN is missing. Add it under Actions repository Variables."
+          for variable in AWS_DEPLOY_ROLE_ARN AWS_REGION S3_BUCKET SITE_URL; do
+            if [[ -z "${!variable}" ]]; then
+              echo "::error::$variable is missing from GitHub repository variables."
+              exit 1
+            fi
+          done
+
+          if [[ -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]]; then
+            echo "::error::The job is missing GitHub OIDC token access. Check id-token: write."
             exit 1
           fi
-
-          if [[ -z "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" ]]; then
-            echo "::error::The job has no OIDC token permission. Check permissions: id-token: write."
-            exit 1
-          fi
-
-          echo "Deploy role ARN and GitHub OIDC token permission are available."
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6.3.3
