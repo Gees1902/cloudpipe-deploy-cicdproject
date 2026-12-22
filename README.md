@@ -16,7 +16,7 @@ flowchart LR
     Runner -->|Verify live responses| S3
 ```
 
-CloudFormation provisions the S3 website bucket, its public-read bucket policy, and an IAM deployment role. The role trusts the GitHub OIDC provider and is scoped to the exact subject GitHub issues for this repository's `main` branch. Its S3 permissions apply only to the deployment bucket.
+CloudFormation provisions the S3 website bucket, its public-read bucket policy, and an IAM deployment role. The role trusts the GitHub OIDC provider, restricts access using the exact subject claim for this repository's `main` branch, and limits S3 permissions solely to the deployment bucket.
 
 ## 2. The Problem
 
